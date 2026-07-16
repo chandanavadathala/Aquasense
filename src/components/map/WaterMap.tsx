@@ -202,6 +202,7 @@ interface WaterMapProps {
   selectedWaterBody: string | null;
   onWaterBodySelect: (id: string | null) => void;
   dynamicWaterBodies: SelectedWaterBody[];
+  mapCenter?: [number, number];
 }
 
 const WaterMap: React.FC<WaterMapProps> = ({ 
@@ -209,15 +210,19 @@ const WaterMap: React.FC<WaterMapProps> = ({
   radarMode, 
   selectedWaterBody, 
   onWaterBodySelect,
-  dynamicWaterBodies
+  dynamicWaterBodies,
+  mapCenter
 }) => {
   const getTileLayerUrl = () => {
     if (radarMode) {
-      return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+      // Radar mode - use a dark, grayscale tile layer to simulate radar
+      return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
     }
     if (satelliteMode) {
+      // Satellite mode - use ArcGIS World Imagery
       return 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
     }
+    // Standard mode - use OpenStreetMap
     return 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
   };
 
@@ -238,9 +243,6 @@ const WaterMap: React.FC<WaterMapProps> = ({
       popupAnchor: [0, -32],
     });
   };
-
-  const firstWithPosition = dynamicWaterBodies.find(wb => wb.position);
-  const mapCenter = firstWithPosition?.position;
 
   return (
     <div className="flex-1 relative w-full h-full min-h-[500px]" style={{ zIndex: 0 }}>
@@ -264,7 +266,7 @@ const WaterMap: React.FC<WaterMapProps> = ({
         <MapController satelliteMode={satelliteMode} radarMode={radarMode} center={mapCenter} />
         
         {dynamicWaterBodies
-          .filter(wb => wb.position)
+          .filter(wb => wb.position && wb.id === selectedWaterBody)
           .map((waterBody) => (
             <React.Fragment key={waterBody.id}>
               {/* Bloom heatmap rings — shown under the marker */}
